@@ -102,11 +102,15 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .pp { width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #000; border: 0; display: grid; place-items: center; box-shadow: 0 0 24px rgba(255,255,255,.35); flex: none; }
 .pp svg { width: 19px; height: 19px; }
 .time { font-variant-numeric: tabular-nums; color: var(--mute); font-size: 14px; } .time b { color: #fff; }
-.track { position: relative; height: 70px; touch-action: none; margin: 0 6px; }
-.rail { position: absolute; left: 0; right: 0; top: 42px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
-.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255,255,255,.5), #fff); box-shadow: 0 0 12px #fff; }
-.head { position: absolute; top: 33px; width: 2px; height: 24px; margin-left: -1px; background: #fff; box-shadow: 0 0 10px #fff; pointer-events: none; }
-.head::before { content: ''; position: absolute; left: -7px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px #fff; }
+.track { position: relative; height: 74px; touch-action: none; margin: 0 12px; cursor: pointer; }
+.rail { position: absolute; left: 0; right: 0; top: 44px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; transition: height .18s, top .18s; }
+.track.drag .rail { height: 10px; top: 42px; }
+.rail .buf { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.16); transition: width .3s; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255,255,255,.55), #fff); box-shadow: 0 0 12px rgba(255,255,255,.8); }
+.head { position: absolute; top: 47px; left: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 0 16px rgba(255,255,255,.7); pointer-events: none; transition: transform .18s cubic-bezier(.2,1.4,.4,1); }
+.track.drag .head { transform: scale(1.35); }
+.bub { position: absolute; top: 4px; left: 0; transform: translateX(-50%) translateY(6px) scale(.9); opacity: 0; padding: 5px 10px; border-radius: 11px; background: rgba(255,255,255,.95); color: #000; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .15s, transform .18s; z-index: 3; box-shadow: 0 6px 20px rgba(0,0,0,.4), 0 0 18px rgba(255,255,255,.35); }
+.track.drag .bub { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 .mk { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
 .mk i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(14,14,16,.92); border: 1.5px solid rgba(255,255,255,.55); box-shadow: 0 0 12px rgba(255,255,255,.2); transition: .2s; }
 .mk i svg { width: 14px; height: 14px; }
@@ -216,6 +220,49 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .vload .lt { font-size: 18px; font-weight: 750; } .vload .ls { font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
 
 ::-webkit-scrollbar { display: none; }
+
+/* ---------- Editor ---------- */
+.editor { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; padding: var(--st) 0 var(--sb); opacity: 0; transform: scale(.98); pointer-events: none; transition: opacity .3s, transform .35s cubic-bezier(.2,.9,.2,1); }
+.editor.on { opacity: 1; transform: none; pointer-events: auto; }
+.ed-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.ed-top b { flex: 1; font-size: 17px; }
+.ed-top .btn { height: 42px; border-radius: 21px; padding: 0 18px; }
+.ed-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.06), transparent 70%); }
+.ed-stage video { position: absolute; left: 16px; right: 16px; top: 8px; bottom: 8px; width: calc(100% - 32px); height: calc(100% - 16px); object-fit: contain; border-radius: 14px; box-shadow: 0 0 60px rgba(255,255,255,.06); }
+.ed-play { position: absolute; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 1px solid var(--line2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: opacity .2s, transform .2s; }
+.ed-play svg { width: 26px; height: 26px; }
+.ed-play.hide { opacity: 0; transform: scale(.85); pointer-events: none; }
+.ed-panel { padding: 14px 18px 8px; max-width: 900px; width: 100%; margin: 0 auto; }
+.ed-times { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.ed-times b { color: #fff; font-size: 15px; }
+.strip { position: relative; height: 62px; border-radius: 14px; overflow: visible; touch-action: none; }
+.strip .frames { position: absolute; inset: 0; display: flex; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.05); }
+.strip .frames img { flex: 1; min-width: 0; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.strip .frames img.ok { opacity: 1; }
+.strip .dim { position: absolute; top: 0; bottom: 0; background: rgba(0,0,0,.68); pointer-events: none; }
+.strip .dim.l { left: 0; border-radius: 14px 0 0 14px; } .strip .dim.r { right: 0; border-radius: 0 14px 14px 0; }
+.strip .sel { position: absolute; top: -3px; bottom: -3px; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 22px rgba(255,255,255,.35); pointer-events: none; }
+.strip .hnd { position: absolute; top: -3px; bottom: -3px; width: 26px; margin-left: -13px; display: grid; place-items: center; z-index: 2; }
+.strip .hnd::before { content: ''; width: 16px; height: 100%; background: #fff; border-radius: 10px; box-shadow: 0 0 16px rgba(255,255,255,.6); }
+.strip .hnd::after { content: ''; position: absolute; width: 3px; height: 20px; border-radius: 2px; background: rgba(0,0,0,.45); }
+.strip .ph { position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 10px #fff; pointer-events: none; z-index: 3; }
+.ed-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.ed-row .lbl { font-size: 13px; color: var(--mute); font-weight: 600; margin-right: 2px; }
+.chipset { display: inline-flex; padding: 4px; gap: 4px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.chipset button { background: transparent; border: 0; color: inherit; height: 36px; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: 14px; color: var(--mute); transition: .2s; }
+.chipset button.on { background: #fff; color: #000; box-shadow: 0 0 18px rgba(255,255,255,.35); }
+.tgl { color: #fff; height: 44px; padding: 0 16px; border-radius: 16px; display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); margin-left: auto; }
+.tgl svg { width: 18px; height: 18px; }
+.ed-busy { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0,0,0,.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.ed-busy.on { opacity: 1; pointer-events: auto; }
+.ed-busy .ring2 { position: relative; margin: 0 auto 16px; width: 104px; height: 104px; }
+.ed-busy .ring2 svg { width: 104px; height: 104px; }
+.ed-busy .lg { position: absolute; width: 54px; height: 54px; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px rgba(255,255,255,.5)); }
+.ed-busy .ring2 svg + .lg {}
+.ed-busy .ring2 > div svg { width: 30px; height: 30px; }
+.ed-busy b { display: block; font-size: 18px; margin-bottom: 6px; }
+.ed-busy small { color: var(--mute); font-size: 13px; }
+.ed-busy .acts { margin-top: 22px; min-width: 300px; }
 </style>
 </head>
 <body>
@@ -260,6 +307,7 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 </div>
 
 <div class="sheet" id="sheet"></div>
+<div class="editor" id="editor"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -302,6 +350,10 @@ const IC = {
   saved: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>',
   photos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5.5 20"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  cut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>',
   rewind: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.5 6.5v11L3.6 12z"/><path d="M20.4 6.5v11L12.5 12z" opacity=".7"/></svg>',
 };
@@ -358,8 +410,15 @@ async function thumbFor(c) {
   if (thumbCache.has(c.id)) return thumbCache.get(c.id);
   if (!FB || !c.hasThumb) return '';
   const p = (async () => {
-    try { const d = await FB.F.getDoc(FB.F.doc(FB.db, 'users', FB.uid, 'thumbs', c.id)); if (!d.exists()) return ''; return URL.createObjectURL(new Blob([d.data().data.toUint8Array()], { type: 'image/jpeg' })); }
-    catch { return ''; }
+    try {
+      if (FB.user && CONFIG && CONFIG.firebase) { // schnell per HTTPS
+        const tok = await FB.user.getIdToken();
+        const r = await fetch(`https://firestore.googleapis.com/v1/projects/${CONFIG.firebase.projectId}/databases/(default)/documents/users/${FB.uid}/thumbs/${c.id}?mask.fieldPaths=data`, { headers: { Authorization: 'Bearer ' + tok } });
+        if (r.ok) { const js = await r.json(); return URL.createObjectURL(new Blob([b64ToBytes(js.fields.data.bytesValue)], { type: 'image/jpeg' })); }
+        if (r.status === 404) return '';
+      }
+      const d = await FB.F.getDoc(FB.F.doc(FB.db, 'users', FB.uid, 'thumbs', c.id)); if (!d.exists()) return ''; return URL.createObjectURL(new Blob([d.data().data.toUint8Array()], { type: 'image/jpeg' }));
+    } catch { return ''; }
   })();
   thumbCache.set(c.id, p); return p;
 }
@@ -546,7 +605,11 @@ function render() {
       </div>`).join('') + '</div>' : `<div class="empty"><div class="ic">${I('save')}</div><h3>Nichts gesichert</h3>Öffne einen Clip und tippe auf <b>Sichern</b>. Er bleibt dann hier, auch wenn er aus der Cloud gelöscht wird.</div>`);
   }
   loadThumbs(sc);
-  sc.querySelectorAll('[data-id]').forEach(el => el.onclick = () => openClip(clips.find(c => c.id === el.dataset.id), null));
+  sc.querySelectorAll('[data-id]').forEach(el => {
+    el.onclick = () => openClip(clips.find(c => c.id === el.dataset.id), null);
+    // schon beim Antippen mit dem Laden anfangen
+    el.addEventListener('pointerdown', () => { const c = clips.find(x => x.id === el.dataset.id); if (c && c.parts && !blobCache.has(c.id)) { const j = partJob(c), rel = hold(j); setTimeout(rel, 1500); } }, { passive: true });
+  });
   sc.querySelectorAll('[data-saved]').forEach(el => el.onclick = () => { const s = saved.find(x => x.id === el.dataset.saved); openClip(s.meta, s); });
 }
 function renderUsage() {
@@ -626,13 +689,14 @@ function openClip(c, local) {
     <div class="vwrap"><video id="v" ${src ? `src="${esc(src)}"` : ''} playsinline webkit-playsinline preload="metadata"></video>${src ? '' : `<div class="vload" id="vl"><div class="ring2"><svg viewBox="0 0 64 64" style="transform:rotate(-90deg)"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><circle id="vlc" cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="175.9" style="filter:drop-shadow(0 0 6px #fff);transition:stroke-dashoffset .2s"/></svg><img class="lg" src="${LOGO}"></div><span class="lt" id="vlt">Clip wird geladen</span><span class="ls" id="vls">0 %</span></div>`}<div class="flash" id="fl"><i></i><span></span></div><div class="bufline"><i id="bufbar"></i></div></div>
     <div class="sh-body">
       <div class="ctl"><button class="pp" id="pp">${I('play')}</button><div class="time"><b id="tc">0:00</b> / ${fmtT(c.duration)}</div></div>
-      <div class="track" id="tk"><div class="rail"><div class="fill" id="fi"></div></div>
+      <div class="track" id="tk"><div class="rail"><div class="buf" id="bfr"></div><div class="fill" id="fi"></div></div><div class="bub" id="bub">0:00</div>
         ${evs.map((e, i) => `<div class="mk ${GOLD.has(e.type) ? 'gold' : ''}" data-i="${i}" style="left:${(e.at / c.duration * 100).toFixed(2)}%"><i>${I(e.icon)}</i></div>`).join('')}
         <div class="head" id="hd" style="left:0"></div></div>
       <div class="evs">${evs.map((e, i) => `<div class="ev" data-i="${i}"><i>${I(e.icon)}</i>${esc(e.label)}<time>${fmtT(e.at)}</time></div>`).join('')}</div>
       <div class="acts">
         ${local ? `<button class="btn" id="unsave">${I('trash')}Entfernen</button>` : `<button class="btn prog" id="save"><div class="bar" style="width:0"></div><span>${isSaved ? I('saved') + 'Gesichert' : I('save') + 'Sichern'}</span></button>`}
         <button class="btn primary prog" id="photos"><div class="bar" style="width:0"></div><span>${I('photos')}In Fotos</span></button>
+        <button class="btn wide prog" id="edit"><div class="bar" style="width:0"></div><span>${I('cut')}Bearbeiten</span></button>
         ${local ? '' : `<button class="btn wide" id="cdel">${I('trash')}Aus der Cloud löschen</button>`}
       </div>
       <div class="note"><b>Sichern</b> behält den Clip in der App, auch wenn er aus der Cloud gelöscht wird. <b>In Fotos</b> öffnet das Teilen-Menü – dort „Video sichern“ tippen.</div>
@@ -642,7 +706,8 @@ function openClip(c, local) {
   const token = (window._openTok = (window._openTok || 0) + 1);
   const alive = () => window._openTok === token && sh.classList.contains('on');
   (async () => {
-    const pu = local ? local.thumbUrl : await thumbFor(c); if (pu && alive()) v.poster = pu;
+    // Vorschaubild parallel laden – das Video wartet NICHT darauf (das waren die 15 s bei 0 %)
+    (local ? Promise.resolve(local.thumbUrl) : thumbFor(c)).then(pu => { if (pu && alive() && !v.currentTime) v.poster = pu; }).catch(() => {});
     if (local) return;
     const tot = c.videoBytes || 0;
     const showP = p => { if (!alive()) return; const e = $('#vlc'); if (e) e.style.strokeDashoffset = 175.9 * (1 - p); const t = $('#vls'); if (t) t.textContent = Math.round(p * 100) + ' %' + (tot ? ' · ' + fmtMB(tot * p) + ' von ' + fmtMB(tot) : ''); };
@@ -658,7 +723,7 @@ function openClip(c, local) {
       if (canStream(c)) {
         let started = false;
         // kleiner Fortschrittsbalken unter dem Video, solange noch nachgeladen wird
-        const r = await streamClip(c, v, (p, first) => { showP(p); if (first && !started) { started = true; startPlay(); } const bb = $('#bufbar'); if (bb) bb.style.width = (p * 100) + '%'; }, alive);
+        const r = await streamClip(c, v, (p, first) => { showP(p); if (first && !started) { started = true; startPlay(); } const bb = $('#bufbar'); if (bb) bb.style.width = (p * 100) + '%'; const bf = $('#bfr'); if (bf) bf.style.width = (p * 100) + '%'; }, alive);
         objUrl = r.url;
         if (!started && alive()) startPlay();
       } else {
@@ -674,19 +739,29 @@ function openClip(c, local) {
   $('#shx').onclick = () => { v.pause(); sh.classList.remove('on'); };
   $('#pp').onclick = () => v.paused ? v.play() : v.pause();
   v.onplay = () => $('#pp').innerHTML = I('pause'); v.onpause = () => $('#pp').innerHTML = I('play');
-  let lastF = -1;
+  let lastF = -1, drag = false, dragT = 0, seekRaf = 0;
+  const setHead = t => { const p = Math.max(0, Math.min(100, t / dur() * 100)); $('#fi').style.width = p + '%'; $('#hd').style.left = p + '%'; const b = $('#bub'); b.style.left = p + '%'; b.textContent = fmtT(t); };
   v.ontimeupdate = () => {
-    const p = v.currentTime / dur() * 100; $('#fi').style.width = p + '%'; $('#hd').style.left = p + '%'; $('#tc').textContent = fmtT(v.currentTime);
+    if (!drag) setHead(v.currentTime);
+    $('#tc').textContent = fmtT(drag ? dragT : v.currentTime);
     sh.querySelectorAll('.mk').forEach(m => m.classList.toggle('near', Math.abs(evs[m.dataset.i].at - v.currentTime) < .8));
     const h = evs.findIndex(e => v.currentTime >= e.at && v.currentTime < e.at + 2.2);
     if (h >= 0 && h !== lastF && !v.paused) { lastF = h; const f = $('#fl'); f.querySelector('i').innerHTML = I(evs[h].icon); f.querySelector('span').textContent = evs[h].label; f.classList.add('on'); clearTimeout(f._h); f._h = setTimeout(() => f.classList.remove('on'), 1800); }
     if (h < 0) lastF = -1;
   };
-  const pos = e => { const r = tk.getBoundingClientRect(), x = (e.touches ? e.touches[0] : e).clientX; return Math.max(0, Math.min(1, (x - r.left) / r.width)) * dur(); };
-  let drag = false;
-  tk.addEventListener('pointerdown', e => { if (e.target.closest('.mk')) return; drag = true; seek(pos(e)); });
-  window.onpointermove = e => { if (drag) seek(pos(e)); };
-  window.onpointerup = () => { drag = false; };
+  // Zeitleiste: Kreis folgt sofort dem Finger, Video springt flüssig hinterher (max. 1× pro Frame)
+  const pos = e => { const r = tk.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); };
+  const scrubTo = t => { dragT = t; setHead(t); $('#tc').textContent = fmtT(t); if (!seekRaf) seekRaf = requestAnimationFrame(() => { seekRaf = 0; if (v.fastSeek && drag) v.fastSeek(dragT); else seek(dragT); }); };
+  let wasPlaying = false;
+  tk.addEventListener('pointerdown', e => {
+    if (e.target.closest('.mk')) return;
+    drag = true; wasPlaying = !v.paused; v.pause(); tk.classList.add('drag');
+    try { tk.setPointerCapture(e.pointerId); } catch {}
+    scrubTo(pos(e));
+  });
+  tk.addEventListener('pointermove', e => { if (drag) scrubTo(pos(e)); });
+  const endDrag = () => { if (!drag) return; drag = false; tk.classList.remove('drag'); seek(dragT); if (wasPlaying) v.play().catch(() => {}); };
+  tk.addEventListener('pointerup', endDrag); tk.addEventListener('pointercancel', endDrag);
   const jump = i => { seek(Math.max(0, evs[i].at - 2)); v.play(); };
   sh.querySelectorAll('[data-i]').forEach(m => m.onclick = () => jump(+m.dataset.i));
 
@@ -732,6 +807,13 @@ function openClip(c, local) {
       toast(saved.find(x => x.id === c.id) ? 'Aus der Cloud gelöscht – gesichert bleibt er hier' : 'Aus der Cloud gelöscht (auf dem PC bleibt er)');
     } catch (e) { cd.disabled = false; cd.innerHTML = I('trash') + 'Aus der Cloud löschen'; toast('Löschen fehlgeschlagen: ' + (e.code || e.message)); }
   };
+  const ed = $('#edit');
+  ed.onclick = async () => {
+    if (ed.disabled) return; ed.disabled = true;
+    try { const blob = await getBlob(ed); v.pause(); openEditor(c, blob); }
+    catch (e) { toast(String(e.message || e)); }
+    progBtn(ed, 0); ed.disabled = false;
+  };
   const ph = $('#photos');
   ph.onclick = async () => {
     ph.disabled = true;
@@ -744,6 +826,148 @@ function openClip(c, local) {
     } catch (e) { if (e.name !== 'AbortError') toast(String(e.message || e)); }
     progBtn(ph, 0); ph.disabled = false;
   };
+}
+
+
+// ---------- Einfacher Editor (Schneiden, Tempo, Ton, Export) ----------
+function openEditor(c, blob) {
+  const E = $('#editor');
+  const url = URL.createObjectURL(blob);
+  let D = c.duration || 1, a = 0, b = D, speed = 1, mute = false, busy = false;
+  E.innerHTML = `
+    <div class="ed-top"><button class="xb" id="edx">${I('close')}</button><b>Bearbeiten</b><button class="btn primary" id="edgo">${I('check')}Exportieren</button></div>
+    <div class="ed-stage"><video id="ev" src="${url}" playsinline webkit-playsinline preload="auto"></video><button class="ed-play" id="edpp">${I('play')}</button>
+      <div class="ed-busy" id="edb"></div></div>
+    <div class="ed-panel">
+      <div class="ed-times"><span id="eda">0:00</span><b id="edl">Länge 0:00</b><span id="edbt">0:00</span></div>
+      <div class="strip" id="st"><div class="frames" id="fr">${'<img>'.repeat(10)}</div>
+        <div class="dim l" id="dl"></div><div class="dim r" id="dr"></div><div class="sel" id="sl"></div>
+        <div class="hnd" id="ha"></div><div class="hnd" id="hb"></div><div class="ph" id="eph"></div></div>
+      <div class="ed-row"><span class="lbl">Tempo</span><div class="chipset" id="sp">${[.5, 1, 1.5, 2].map(x => `<button data-s="${x}" class="${x === 1 ? 'on' : ''}">${String(x).replace('.', ',')}×</button>`).join('')}</div>
+        <button class="tgl" id="mu">${I('vol')}Ton an</button></div>
+    </div>`;
+  requestAnimationFrame(() => E.classList.add('on'));
+  const v = $('#ev'), st = $('#st'), pp = $('#edpp');
+  const pct = t => (t / D * 100) + '%';
+  const draw = () => {
+    $('#dl').style.width = pct(a); $('#dr').style.width = (100 - b / D * 100) + '%';
+    $('#sl').style.left = pct(a); $('#sl').style.width = ((b - a) / D * 100) + '%';
+    $('#ha').style.left = pct(a); $('#hb').style.left = pct(b);
+    $('#eda').textContent = fmtT(a); $('#edbt').textContent = fmtT(b);
+    $('#edl').textContent = 'Länge ' + fmtT((b - a) / speed);
+  };
+  v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration) && v.duration > 0) { D = v.duration; b = D; draw(); filmstrip(); } }, { once: true });
+  draw();
+  // Vorschau
+  v.ontimeupdate = () => { $('#eph').style.left = pct(v.currentTime); if (!v.paused && v.currentTime >= b - .03) { v.currentTime = a; } };
+  v.onplay = () => pp.classList.add('hide'); v.onpause = () => { pp.classList.remove('hide'); pp.innerHTML = I('play'); };
+  const toggle = () => { if (busy) return; if (v.paused) { if (v.currentTime < a || v.currentTime >= b - .05) v.currentTime = a; v.playbackRate = speed; v.play().catch(() => {}); } else v.pause(); };
+  pp.onclick = toggle; v.onclick = toggle;
+  // Filmstreifen
+  async function filmstrip() {
+    const fv = document.createElement('video'); fv.src = url; fv.muted = true; fv.playsInline = true; fv.preload = 'auto';
+    await new Promise(r => fv.addEventListener('loadeddata', r, { once: true }));
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 90; const x = cv.getContext('2d');
+    const imgs = [...$('#fr').children];
+    for (let i = 0; i < imgs.length; i++) {
+      if (!E.classList.contains('on')) return;
+      await new Promise(r => { fv.addEventListener('seeked', r, { once: true }); fv.currentTime = Math.min(D - .1, (i + .5) * D / imgs.length); });
+      x.drawImage(fv, 0, 0, 160, 90); imgs[i].src = cv.toDataURL('image/jpeg', .6); imgs[i].classList.add('ok');
+    }
+    fv.removeAttribute('src'); fv.load();
+  }
+  // Griffe ziehen
+  let which = null;
+  const tAt = e => { const r = st.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * D; };
+  st.addEventListener('pointerdown', e => {
+    if (busy) return;
+    const t = tAt(e), minGap = Math.min(1, D / 4);
+    which = Math.abs(t - a) <= Math.abs(t - b) ? 'a' : 'b';
+    if (Math.abs(t - (which === 'a' ? a : b)) > D * .08) which = 'p'; // weiter weg → nur Vorschau springen
+    try { st.setPointerCapture(e.pointerId); } catch {}
+    v.pause(); move(e, minGap);
+  });
+  const move = (e, minGap = Math.min(1, D / 4)) => {
+    const t = tAt(e);
+    if (which === 'a') { a = Math.min(t, b - minGap); v.currentTime = a; }
+    else if (which === 'b') { b = Math.max(t, a + minGap); v.currentTime = b; }
+    else if (which === 'p') v.currentTime = Math.max(a, Math.min(b, t));
+    draw();
+  };
+  st.addEventListener('pointermove', e => { if (which) move(e); });
+  const up = () => { if (which === 'a' || which === 'b') v.currentTime = a; which = null; };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  // Tempo / Ton
+  $('#sp').querySelectorAll('button').forEach(bt => bt.onclick = () => { speed = +bt.dataset.s; $('#sp').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); v.playbackRate = speed; draw(); });
+  const mu = $('#mu'); mu.onclick = () => { mute = !mute; v.muted = mute; mu.innerHTML = mute ? I('mute') + 'Ton aus' : I('vol') + 'Ton an'; };
+  const close = () => { if (busy) return; v.pause(); E.classList.remove('on'); setTimeout(() => { E.innerHTML = ''; URL.revokeObjectURL(url); }, 350); };
+  $('#edx').onclick = close;
+
+  // Export: Bild + Ton in Echtzeit neu aufnehmen (läuft komplett auf dem Handy)
+  $('#edgo').onclick = async () => {
+    if (busy) return;
+    const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+    const mime = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t));
+    if (!mime) return toast('Export geht auf diesem Gerät nicht');
+    busy = true; v.pause();
+    const bz = $('#edb'); bz.classList.add('on');
+    bz.innerHTML = `<div><div class="ring2"><svg viewBox="0 0 64 64" style="transform:rotate(-90deg)"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><circle id="exc" cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="175.9" style="filter:drop-shadow(0 0 6px #fff);transition:stroke-dashoffset .2s"/></svg><img class="lg" src="${LOGO}"></div><b id="ext">Wird exportiert … 0 %</b><small>App bitte offen lassen</small></div>`;
+    // Video + Audio im Klick-Moment freischalten (iPhone erlaubt Ton sonst nicht)
+    const xv = document.createElement('video'); xv.src = url; xv.playsInline = true; xv.muted = mute; xv.preload = 'auto';
+    xv.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px'; document.body.appendChild(xv);
+    let actx = null; try { if (!mute) actx = new AudioContext(); } catch {}
+    try { await xv.play(); xv.pause(); } catch {}
+    try {
+      if (xv.readyState < 1) await new Promise(r => xv.addEventListener('loadedmetadata', r, { once: true }));
+      const W = xv.videoWidth || 960, H = xv.videoHeight || 540;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      const stream = cv.captureStream(30);
+      if (actx) { const src = actx.createMediaElementSource(xv), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+      await new Promise(r => { xv.addEventListener('seeked', r, { once: true }); xv.currentTime = a; });
+      g.drawImage(xv, 0, 0, W, H);
+      const chunks = [], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise(r => rec.onstop = r);
+      xv.playbackRate = speed; try { xv.preservesPitch = true; xv.webkitPreservesPitch = true; } catch {}
+      rec.start(500); await xv.play();
+      await new Promise(res => {
+        const tick = () => {
+          g.drawImage(xv, 0, 0, W, H);
+          const p = Math.max(0, Math.min(1, (xv.currentTime - a) / (b - a)));
+          const e1 = $('#exc'), e2 = $('#ext'); if (e1) e1.style.strokeDashoffset = 175.9 * (1 - p); if (e2) e2.textContent = `Wird exportiert … ${Math.round(p * 100)} %`;
+          if (xv.currentTime >= b || xv.ended) return res();
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      xv.pause(); rec.stop(); await stopped;
+      const out = new Blob(chunks, { type: mime.split(';')[0] });
+      const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
+      const thumb = await new Promise(r => { const t = document.createElement('canvas'); t.width = 480; t.height = Math.round(480 * H / W); t.getContext('2d').drawImage(xv, 0, 0, t.width, t.height); t.toBlob(r, 'image/jpeg', .8); });
+      finish(out, ext, thumb);
+    } catch (e) { toast('Export fehlgeschlagen: ' + (e.message || e)); bz.classList.remove('on'); busy = false; }
+    finally { try { actx && actx.close(); } catch {} xv.remove(); }
+  };
+  function finish(out, ext, thumb) {
+    busy = false;
+    const bz = $('#edb');
+    const nd = (b - a) / speed;
+    const meta = { ...c, id: c.id + '-e' + Date.now().toString(36), title: (c.title || 'Clip') + ' · Edit', duration: nd, created: Date.now(), videoBytes: out.size,
+      events: (c.events || []).filter(e => e.at >= a && e.at <= b).map(e => ({ ...e, at: (e.at - a) / speed })), parts: 0, frag: false };
+    bz.innerHTML = `<div><div class="ring2" style="display:grid;place-items:center"><div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#000;box-shadow:0 0 40px rgba(255,255,255,.5)">${I('check')}</div></div>
+      <b>Fertig!</b><small>${fmtT(nd)} · ${fmtMB(out.size)}</small>
+      <div class="acts"><button class="btn" id="exsave">${I('save')}In App sichern</button><button class="btn primary" id="exph">${I('photos')}In Fotos</button><button class="btn wide" id="exback">Weiter bearbeiten</button></div></div>`;
+    $('#exback').onclick = () => bz.classList.remove('on');
+    $('#exph').onclick = async () => {
+      const file = new File([out], (meta.title.replace(/[^\w\-äöüÄÖÜß· ]+/g, '').replace(/\s*·\s*/g, ' - ').slice(0, 60) || 'Rewind Edit') + '.' + ext, { type: out.type });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }); else { const l = document.createElement('a'); l.href = URL.createObjectURL(file); l.download = file.name; document.body.appendChild(l); l.click(); l.remove(); toast('Heruntergeladen'); } }
+      catch (e) { if (e.name !== 'AbortError') toast(String(e.message || e)); }
+    };
+    $('#exsave').onclick = async () => {
+      try { await idb.put({ id: meta.id, meta, blob: out, thumb, savedAt: Date.now() }); await loadSaved(); render(); toast('Im Tab „Gesichert“ gespeichert'); $('#exsave').innerHTML = I('saved') + 'Gesichert'; }
+      catch (e) { toast(String(e.message || e)); }
+    };
+  }
 }
 
 // ---------- UI wiring ----------
