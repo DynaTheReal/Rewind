@@ -372,34 +372,79 @@ async function loadThumbs(root) {
 // download the phone version (stored in ~900-KB pieces in Firestore)
 // ---------- Clip-Download (Stücke der Reihe nach, mehrere parallel) ----------
 const jobs = new Map();
+// Schnell: Stücke direkt per HTTPS (REST) laden statt über die langsame Firestore-Verbindung.
+// Stück 1 kommt zuerst alleine (volle Leitung → Video startet schnell), danach 4 parallel.
+function b64ToBytes(b64) { const bin = atob(b64), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+let restOk = true;
+async function fetchPartRest(c, i, onBytes, j) {
+  const tok = await FB.user.getIdToken();
+  const pid = CONFIG.firebase.projectId;
+  const url = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/users/${FB.uid}/clips/${c.id}/parts/${pad(i)}?mask.fieldPaths=data`;
+  const ctl = new AbortController(); j.ctl.add(ctl);
+  try {
+    const r = await fetch(url, { headers: { Authorization: 'Bearer ' + tok }, signal: ctl.signal, cache: 'no-store' });
+    if (r.status === 404) { const e = new Error('gone'); e.gone = true; throw e; }
+    if (r.status === 403) { const e = new Error('perm'); e.code = 'permission-denied'; throw e; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let txt;
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader(), dec = new TextDecoder(), chunks = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(dec.decode(value, { stream: true })); got += value.length; onBytes(got); }
+      txt = chunks.join('') + dec.decode();
+    } else txt = await r.text();
+    const js = JSON.parse(txt);
+    return b64ToBytes(js.fields.data.bytesValue);
+  } finally { j.ctl.delete(ctl); }
+}
+async function fetchPartSdk(c, i) {
+  const d = await FB.F.getDocFromServer(FB.F.doc(FB.db, 'users', FB.uid, 'clips', c.id, 'parts', pad(i)));
+  if (!d.exists()) { const e = new Error('gone'); e.gone = true; throw e; }
+  return d.data().data.toUint8Array();
+}
 function partJob(c) {
   let j = jobs.get(c.id);
   if (j && !j.aborted) return j;
   const n = c.parts || 0;
-  j = { id: c.id, n, done: 0, users: 0, aborted: false, ls: new Set(), parts: [], res: [], rej: [] };
+  j = { id: c.id, n, done: 0, users: 0, aborted: false, ls: new Set(), parts: [], res: [], rej: [], part: new Array(n).fill(0), ctl: new Set() };
   for (let i = 0; i < n; i++) j.parts[i] = new Promise((r, x) => { j.res[i] = r; j.rej[i] = x; });
   j.parts.forEach(p => p.catch(() => {}));
+  // erwartete Größe eines Stücks als Text (Base64 ≈ ×1,34) → Fortschritt auch innerhalb eines Stücks
+  const est = Math.max(200000, ((c.videoBytes || n * 900 * 1024) / Math.max(1, n)) * 1.34);
+  const emit = () => { const p = Math.min(1, (j.done + j.part.reduce((a, x) => a + x, 0)) / n); j.ls.forEach(f => f(p)); };
   let next = 0;
-  const worker = async () => {
-    while (next < n && !j.aborted) {
-      const i = next++;
-      let d, err;
-      for (let t = 0; t < 4 && !d && !j.aborted; t++) {
-        try { d = await FB.F.getDocFromServer(FB.F.doc(FB.db, 'users', FB.uid, 'clips', c.id, 'parts', pad(i))); }
-        catch (e) { err = e; await new Promise(r => setTimeout(r, 700 * (t + 1))); }
+  const one = async i => {
+    let d, err;
+    for (let t = 0; t < 4 && !d && !j.aborted; t++) {
+      try {
+        d = restOk && CONFIG && CONFIG.firebase && FB.user
+          ? await fetchPartRest(c, i, got => { j.part[i] = Math.min(.98, got / est); emit(); }, j)
+          : await fetchPartSdk(c, i);
+      } catch (e) {
+        err = e;
+        if (e.gone || e.code === 'permission-denied' || j.aborted) break;
+        if (t === 1 && restOk) restOk = false; // REST klappt nicht → auf SDK ausweichen
+        await new Promise(r => setTimeout(r, 600 * (t + 1)));
       }
-      if (j.aborted) return;
-      if (!d) { const e = new Error(err && err.code === 'permission-denied' ? 'Keine Berechtigung – Firestore-Regeln prüfen' : 'Laden fehlgeschlagen: ' + ((err && (err.code || err.message)) || 'unbekannt')); j.rej.forEach(f => f(e)); j.aborted = true; jobs.delete(c.id); return; }
-      if (!d.exists()) { const e = new Error('Clip ist nicht mehr in der Cloud'); j.rej.forEach(f => f(e)); j.aborted = true; jobs.delete(c.id); return; }
-      j.res[i](d.data().data.toUint8Array());
-      j.done++; const p = j.done / n; j.ls.forEach(f => f(p));
     }
+    if (j.aborted) return false;
+    if (!d) {
+      const e = new Error(err && err.gone ? 'Clip ist nicht mehr in der Cloud' : err && err.code === 'permission-denied' ? 'Keine Berechtigung – Firestore-Regeln prüfen' : 'Laden fehlgeschlagen: ' + ((err && (err.code || err.message)) || 'unbekannt'));
+      j.rej.forEach(f => f(e)); j.aborted = true; jobs.delete(c.id); return false;
+    }
+    j.part[i] = 0; j.done++; j.res[i](d); emit();
+    return true;
   };
-  for (let k = 0; k < Math.min(4, n); k++) worker();
+  const worker = async () => { while (next < n && !j.aborted) { if (!(await one(next++))) return; } };
+  (async () => {
+    if (!n) return;
+    next = 1;
+    if (!(await one(0))) return;               // erstes Stück alleine → schneller Start
+    for (let k = 0; k < Math.min(4, n - 1); k++) worker();
+  })();
   jobs.set(c.id, j);
   return j;
 }
-function hold(j) { j.users++; return () => { j.users--; setTimeout(() => { if (j.users <= 0 && j.done < j.n) { j.aborted = true; jobs.delete(j.id); } }, 400); }; }
+function hold(j) { j.users++; return () => { j.users--; setTimeout(() => { if (j.users <= 0 && j.done < j.n) { j.aborted = true; j.ctl.forEach(x => { try { x.abort(); } catch {} }); jobs.delete(j.id); } }, 400); }; }
 
 function downloadClip(c, onP) {
   if (blobCache.has(c.id)) { onP && onP(1); return Promise.resolve(blobCache.get(c.id)); }
@@ -712,7 +757,9 @@ function showApp() {
 }
 function showLogin() { $('#app').hidden = true; $('#login').hidden = false; hideSplash(); }
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Ohne sw.js: alten Service Worker + Cache entfernen, damit immer die neueste Version lädt
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
 
 (async function start() {
   await loadSaved();
@@ -746,7 +793,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
     unsub.forEach(f => f()); unsub = [];
     user = u;
     if (!u) { FB = null; return showLogin(); }
-    FB = { F, db, uid: u.uid, signOut: () => A.signOut(auth) };
+    FB = { F, db, uid: u.uid, user: u, signOut: () => A.signOut(auth) };
     $('#spTxt').textContent = 'Clips werden geladen …';
     showApp();
     unsub.push(F.onSnapshot(F.query(F.collection(db, 'users', u.uid, 'clips'), F.orderBy('created', 'desc')), snap => {
