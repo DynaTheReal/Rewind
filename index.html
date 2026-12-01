@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de"><head>
 <meta charset="utf-8">
+<meta name="rewind-build" content="2026-12-01.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -296,6 +297,20 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .dots i { font-style: normal; animation: dot 1.4s infinite; opacity: .2; } .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes dot { 30% { opacity: 1; } 60%, 100% { opacity: .2; } }
 .vload { animation: fadein .35s ease both; } @keyframes fadein { from { opacity: 0; } }
+
+.sh-top .xb svg { width: 19px; height: 19px; }
+.ttl-in { width: 100%; height: 38px; border-radius: 12px; border: 1px solid rgba(255,255,255,.5); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 16.5px; font-weight: 750; padding: 0 12px; outline: none; box-shadow: 0 0 0 4px rgba(255,255,255,.08), 0 0 22px rgba(255,255,255,.15); -webkit-user-select: text; user-select: text; }
+#ren.on { background: #fff; color: #000; box-shadow: 0 0 18px rgba(255,255,255,.5); }
+/* Update-Hinweis */
+.upd { position: fixed; left: 50%; top: calc(var(--st) + 12px); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 22px; background: rgba(18,18,22,.86); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 34px rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.12); transform: translate(-50%, -140%); opacity: 0; transition: transform .55s cubic-bezier(.2,1.25,.35,1), opacity .3s; max-width: calc(100vw - 24px); }
+.upd.on { transform: translate(-50%, 0); opacity: 1; }
+.upd .ui { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: #000; box-shadow: 0 0 20px rgba(255,255,255,.55); flex: none; animation: updp 2s ease-in-out infinite; }
+.upd .ui svg { width: 19px; height: 19px; }
+@keyframes updp { 50% { box-shadow: 0 0 34px rgba(255,255,255,.85); } }
+.upd b { display: block; font-size: 14.5px; } .upd small { display: block; font-size: 12px; color: var(--mute); }
+.upd .btn { height: 38px; border-radius: 13px; padding: 0 14px; font-size: 14px; }
+.upd .x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); background: none; border: 0; }
+.upd .x svg { width: 15px; height: 15px; }
 </style>
 </head>
 <body>
@@ -341,6 +356,7 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 
 <div class="sheet" id="sheet"></div>
 <div class="editor" id="editor"></div>
+<div class="upd" id="upd"><div class="ui"></div><div><b>Update verfügbar</b><small>Neue Version der App</small></div><button class="btn primary" id="updgo">Aktualisieren</button><button class="x" id="updx"></button></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -383,6 +399,9 @@ const IC = {
   saved: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>',
   photos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5L5.5 20"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+  upd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>',
   cut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 18M8.5 16.2 20 6"/></svg>',
   vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>',
@@ -718,7 +737,7 @@ function openClip(c, local) {
   const evs = [...(c.events || [])].sort((a, b) => a.at - b.at);
   const isSaved = !!saved.find(s => s.id === c.id);
   sh.innerHTML = `<div class="sh-inner" style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div class="sh-top"><button class="xb" id="shx">${I('close')}</button><div class="tt"><b>${esc(c.title)}</b><span>${esc(c.game || '')}${c.game ? ' · ' : ''}${fmtDate(c.created)}</span></div></div>
+    <div class="sh-top"><button class="xb" id="shx">${I('close')}</button><div class="tt"><b id="ttl">${esc(c.title)}</b><span>${esc(c.game || '')}${c.game ? ' · ' : ''}${fmtDate(c.created)}</span></div><button class="xb" id="ren" title="Umbenennen">${I('pen')}</button></div>
     <div class="vwrap"><video id="v" ${src ? `src="${esc(src)}"` : ''} playsinline webkit-playsinline preload="metadata"></video>${src ? '' : `<div class="vload" id="vl"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="core"></b><img class="lg" src="${LOGO}"></div><span class="lt" id="vlt">Clip wird geladen<em class="dots"><i>.</i><i>.</i><i>.</i></em></span><div class="pbar"><i id="vlp"></i></div><span class="ls" id="vls">0 %</span></div>`}<div class="flash" id="fl"><i></i><span></span></div><div class="bufline"><i id="bufbar"></i></div></div>
     <div class="sh-body"><div class="sh-play">
       <div class="ctl"><button class="pp" id="pp">${I('play')}</button><div class="time"><b id="tc">0:00</b> / ${fmtT(c.duration)}</div></div>
@@ -796,6 +815,31 @@ function openClip(c, local) {
   tk.addEventListener('pointermove', e => { if (drag) scrubTo(pos(e)); });
   const endDrag = () => { if (!drag) return; drag = false; tk.classList.remove('drag'); seek(dragT); if (wasPlaying) v.play().catch(() => {}); };
   tk.addEventListener('pointerup', endDrag); tk.addEventListener('pointercancel', endDrag);
+  // ---- Umbenennen ----
+  const ren = $('#ren'); let renFinish = null;
+  ren.onmousedown = e => e.preventDefault(); // Tippen auf ✓ soll das Feld nicht vorher schließen
+  ren.onclick = () => {
+    if (renFinish) return renFinish(true);
+    const b = $('#ttl'), old = c.title || '';
+    const inp = document.createElement('input'); inp.className = 'ttl-in'; inp.value = old; inp.maxLength = 80; inp.enterKeyHint = 'done';
+    b.replaceWith(inp); ren.classList.add('on'); ren.innerHTML = I('check'); inp.focus(); inp.select();
+    renFinish = async save => {
+      renFinish = null;
+      const t = inp.value.trim().slice(0, 80) || old;
+      const nb = document.createElement('b'); nb.id = 'ttl'; nb.textContent = save ? t : old; inp.replaceWith(nb);
+      ren.classList.remove('on'); ren.innerHTML = I('pen');
+      if (!save || t === old) return;
+      c.title = t;
+      try {
+        const sv = saved.find(x => x.id === c.id);
+        if (sv) { await idb.put({ ...sv, meta: { ...sv.meta, title: t } }); await loadSaved(); }
+        if (!local && FB) await FB.F.updateDoc(FB.F.doc(FB.db, 'users', FB.uid, 'clips', c.id), { title: t });
+        render(); toast('Umbenannt');
+      } catch (e) { toast('Umbenennen fehlgeschlagen: ' + (e.code || e.message || e)); }
+    };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); renFinish && renFinish(true); } if (e.key === 'Escape') renFinish && renFinish(false); };
+    inp.onblur = () => renFinish && renFinish(true);
+  };
   const jump = i => { seek(Math.max(0, evs[i].at - 2)); v.play(); };
   sh.querySelectorAll('[data-i]').forEach(m => m.onclick = () => jump(+m.dataset.i));
 
@@ -1003,6 +1047,30 @@ function openEditor(c, blob) {
     };
   }
 }
+
+// ---------- Update-Check: alle 5 s nachsehen, ob online eine neue index.html liegt ----------
+const APP_BUILD = (document.querySelector('meta[name="rewind-build"]') || {}).content || '';
+let updSeen = '', updBusy = false;
+async function checkUpdate() {
+  if (updBusy || document.hidden || !/^https?:/.test(location.protocol)) return;
+  updBusy = true;
+  try {
+    const base = location.origin + location.pathname;
+    const r = await fetch(base + '?_=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const m = /name="rewind-build" content="([^"]+)"/.exec(await r.text());
+      if (m && m[1] !== APP_BUILD && m[1] !== updSeen) {
+        updSeen = m[1];
+        const u = $('#upd'); u.querySelector('.ui').innerHTML = I('upd'); $('#updx').innerHTML = I('x'); u.classList.add('on');
+      }
+    }
+  } catch {}
+  updBusy = false;
+}
+$('#updgo').onclick = () => { $('#updgo').textContent = 'Lädt …'; location.replace(location.origin + location.pathname + '?u=' + Date.now()); };
+$('#updx').onclick = () => $('#upd').classList.remove('on');
+setInterval(checkUpdate, 5000); setTimeout(checkUpdate, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 // ---------- UI wiring ----------
 document.querySelectorAll('button[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); $('#scroll').scrollTop = 0; });
