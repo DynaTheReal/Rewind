@@ -176,7 +176,20 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
   .h2 { margin: 4px 4px 22px !important; }
   .meta b { font-size: 17px; } .meta span { font-size: 13.5px; }
   .sheet .sh-inner { max-width: 1100px; margin: 0 auto; width: 100%; }
-  video { max-height: 64vh; }
+  video { max-height: 46vh; }
+}
+/* iPad quer: Video links, Knöpfe rechts – alles ohne Scrollen sichtbar */
+@media (min-width: 760px) and (orientation: landscape) {
+  .sheet .sh-inner { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr) auto; max-width: none; height: 100%; }
+  .sh-top { grid-column: 1 / -1; }
+  .vwrap { grid-column: 1; grid-row: 2; min-height: 0; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); }
+  .vwrap video { max-height: none; height: 100%; object-fit: contain; }
+  .sh-body { display: contents; }
+  .sh-play { grid-column: 1; grid-row: 3; padding: 12px 20px calc(var(--sb) + 14px); border-right: 1px solid var(--line); }
+  .sh-side { grid-column: 2; grid-row: 2 / 4; overflow-y: auto; padding: 16px 18px calc(var(--sb) + 20px); }
+  .sh-side .evs { margin-top: 0; }
+  .sh-side .acts { grid-template-columns: 1fr; }
+  .sh-side .acts .btn { height: 52px; }
 }
 .scard .sc-top { display: flex; align-items: center; gap: 12px; }
 .scard .sc-top svg.ring { width: 46px; height: 46px; transform: rotate(-90deg); }
@@ -216,7 +229,7 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .vload { gap: 14px; background: radial-gradient(circle at 50% 45%, rgba(40,40,46,.9), rgba(0,0,0,.95)); }
 .vload .ring2, .vload .ring2 svg { width: 104px; height: 104px; }
 .vload .lg { position: absolute; width: 54px; height: 54px; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px rgba(255,255,255,.5)); }
-.vload .ring2 { position: relative; }
+.vload .ring2 { position: relative; margin-bottom: 14px; }
 .vload .lt { font-size: 18px; font-weight: 750; } .vload .ls { font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
 
 ::-webkit-scrollbar { display: none; }
@@ -263,6 +276,26 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .ed-busy b { display: block; font-size: 18px; margin-bottom: 6px; }
 .ed-busy small { color: var(--mute); font-size: 13px; }
 .ed-busy .acts { margin-top: 22px; min-width: 300px; }
+
+/* Ladeanimation: drei Glas-Ringe drehen sich gegeneinander um das Logo, darunter ein Glow-Balken */
+.orb { position: relative; width: 130px; height: 130px; margin-bottom: 8px; }
+.orb i { position: absolute; border-radius: 50%; border: 2px solid transparent; }
+.orb .o1 { inset: 0; border-top-color: #fff; border-right-color: rgba(255,255,255,.25); filter: drop-shadow(0 0 8px rgba(255,255,255,.8)); animation: rot 1.6s cubic-bezier(.5,.15,.5,.85) infinite; }
+.orb .o2 { inset: 14px; border-bottom-color: rgba(255,255,255,.85); border-left-color: rgba(255,255,255,.18); filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); animation: rot 2.2s cubic-bezier(.5,.15,.5,.85) infinite reverse; }
+.orb .o3 { inset: 27px; border: 1px dashed rgba(255,255,255,.28); animation: rot 9s linear infinite; }
+.orb .core { position: absolute; inset: 36px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 70%); animation: breathe2 2s ease-in-out infinite; }
+.orb .lg { position: absolute; width: 50px; height: 50px; left: 50%; top: 50%; transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px rgba(255,255,255,.55)); }
+@keyframes breathe2 { 50% { transform: scale(1.25); opacity: .55; } }
+.pbar { position: relative; width: 220px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.pbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.6), #fff); box-shadow: 0 0 10px #fff; transition: width .25s ease; }
+.pbar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: sweep 1.3s ease-in-out infinite; }
+.pbar.go::after { opacity: .35; }
+@keyframes sweep { from { left: -35%; } to { left: 100%; } }
+.vload .lt, .ed-busy .lt { background: linear-gradient(90deg, rgba(255,255,255,.55) 0%, #fff 45%, rgba(255,255,255,.55) 90%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 2.4s linear infinite; }
+@keyframes shine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.dots i { font-style: normal; animation: dot 1.4s infinite; opacity: .2; } .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 30% { opacity: 1; } 60%, 100% { opacity: .2; } }
+.vload { animation: fadein .35s ease both; } @keyframes fadein { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -686,12 +719,13 @@ function openClip(c, local) {
   const isSaved = !!saved.find(s => s.id === c.id);
   sh.innerHTML = `<div class="sh-inner" style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="sh-top"><button class="xb" id="shx">${I('close')}</button><div class="tt"><b>${esc(c.title)}</b><span>${esc(c.game || '')}${c.game ? ' · ' : ''}${fmtDate(c.created)}</span></div></div>
-    <div class="vwrap"><video id="v" ${src ? `src="${esc(src)}"` : ''} playsinline webkit-playsinline preload="metadata"></video>${src ? '' : `<div class="vload" id="vl"><div class="ring2"><svg viewBox="0 0 64 64" style="transform:rotate(-90deg)"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><circle id="vlc" cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="175.9" style="filter:drop-shadow(0 0 6px #fff);transition:stroke-dashoffset .2s"/></svg><img class="lg" src="${LOGO}"></div><span class="lt" id="vlt">Clip wird geladen</span><span class="ls" id="vls">0 %</span></div>`}<div class="flash" id="fl"><i></i><span></span></div><div class="bufline"><i id="bufbar"></i></div></div>
-    <div class="sh-body">
+    <div class="vwrap"><video id="v" ${src ? `src="${esc(src)}"` : ''} playsinline webkit-playsinline preload="metadata"></video>${src ? '' : `<div class="vload" id="vl"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="core"></b><img class="lg" src="${LOGO}"></div><span class="lt" id="vlt">Clip wird geladen<em class="dots"><i>.</i><i>.</i><i>.</i></em></span><div class="pbar"><i id="vlp"></i></div><span class="ls" id="vls">0 %</span></div>`}<div class="flash" id="fl"><i></i><span></span></div><div class="bufline"><i id="bufbar"></i></div></div>
+    <div class="sh-body"><div class="sh-play">
       <div class="ctl"><button class="pp" id="pp">${I('play')}</button><div class="time"><b id="tc">0:00</b> / ${fmtT(c.duration)}</div></div>
       <div class="track" id="tk"><div class="rail"><div class="buf" id="bfr"></div><div class="fill" id="fi"></div></div><div class="bub" id="bub">0:00</div>
         ${evs.map((e, i) => `<div class="mk ${GOLD.has(e.type) ? 'gold' : ''}" data-i="${i}" style="left:${(e.at / c.duration * 100).toFixed(2)}%"><i>${I(e.icon)}</i></div>`).join('')}
         <div class="head" id="hd" style="left:0"></div></div>
+      </div><div class="sh-side">
       <div class="evs">${evs.map((e, i) => `<div class="ev" data-i="${i}"><i>${I(e.icon)}</i>${esc(e.label)}<time>${fmtT(e.at)}</time></div>`).join('')}</div>
       <div class="acts">
         ${local ? `<button class="btn" id="unsave">${I('trash')}Entfernen</button>` : `<button class="btn prog" id="save"><div class="bar" style="width:0"></div><span>${isSaved ? I('saved') + 'Gesichert' : I('save') + 'Sichern'}</span></button>`}
@@ -700,7 +734,7 @@ function openClip(c, local) {
         ${local ? '' : `<button class="btn wide" id="cdel">${I('trash')}Aus der Cloud löschen</button>`}
       </div>
       <div class="note"><b>Sichern</b> behält den Clip in der App, auch wenn er aus der Cloud gelöscht wird. <b>In Fotos</b> öffnet das Teilen-Menü – dort „Video sichern“ tippen.</div>
-    </div></div>`;
+    </div></div></div>`;
   requestAnimationFrame(() => sh.classList.add('on'));
   const v = $('#v'), tk = $('#tk');
   const token = (window._openTok = (window._openTok || 0) + 1);
@@ -710,7 +744,7 @@ function openClip(c, local) {
     (local ? Promise.resolve(local.thumbUrl) : thumbFor(c)).then(pu => { if (pu && alive() && !v.currentTime) v.poster = pu; }).catch(() => {});
     if (local) return;
     const tot = c.videoBytes || 0;
-    const showP = p => { if (!alive()) return; const e = $('#vlc'); if (e) e.style.strokeDashoffset = 175.9 * (1 - p); const t = $('#vls'); if (t) t.textContent = Math.round(p * 100) + ' %' + (tot ? ' · ' + fmtMB(tot * p) + ' von ' + fmtMB(tot) : ''); };
+    const showP = p => { if (!alive()) return; const e = $('#vlp'); if (e) { e.style.width = (p * 100) + '%'; e.parentNode.classList.toggle('go', p > 0); } const t = $('#vls'); if (t) t.textContent = Math.round(p * 100) + ' %' + (tot ? ' · ' + fmtMB(tot * p) + ' von ' + fmtMB(tot) : ''); };
     const startPlay = () => { if (!alive()) return; const l = $('#vl'); if (l) l.remove(); v.muted = PREF.get('muted', false); if (PREF.get('autoplay', true)) v.play().catch(() => {}); };
     const fail = e => {
       if (!alive()) return;
@@ -911,7 +945,7 @@ function openEditor(c, blob) {
     if (!mime) return toast('Export geht auf diesem Gerät nicht');
     busy = true; v.pause();
     const bz = $('#edb'); bz.classList.add('on');
-    bz.innerHTML = `<div><div class="ring2"><svg viewBox="0 0 64 64" style="transform:rotate(-90deg)"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><circle id="exc" cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="175.9" style="filter:drop-shadow(0 0 6px #fff);transition:stroke-dashoffset .2s"/></svg><img class="lg" src="${LOGO}"></div><b id="ext">Wird exportiert … 0 %</b><small>App bitte offen lassen</small></div>`;
+    bz.innerHTML = `<div class="vload" style="position:static;background:none"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="core"></b><img class="lg" src="${LOGO}"></div><b id="ext" class="lt">Wird exportiert … 0 %</b><div class="pbar"><i id="exp"></i></div><small class="ls">App bitte offen lassen</small></div>`;
     // Video + Audio im Klick-Moment freischalten (iPhone erlaubt Ton sonst nicht)
     const xv = document.createElement('video'); xv.src = url; xv.playsInline = true; xv.muted = mute; xv.preload = 'auto';
     xv.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px'; document.body.appendChild(xv);
@@ -934,7 +968,7 @@ function openEditor(c, blob) {
         const tick = () => {
           g.drawImage(xv, 0, 0, W, H);
           const p = Math.max(0, Math.min(1, (xv.currentTime - a) / (b - a)));
-          const e1 = $('#exc'), e2 = $('#ext'); if (e1) e1.style.strokeDashoffset = 175.9 * (1 - p); if (e2) e2.textContent = `Wird exportiert … ${Math.round(p * 100)} %`;
+          const e1 = $('#exp'), e2 = $('#ext'); if (e1) { e1.style.width = (p * 100) + '%'; e1.parentNode.classList.toggle('go', p > 0); } if (e2) e2.textContent = `Wird exportiert … ${Math.round(p * 100)} %`;
           if (xv.currentTime >= b || xv.ended) return res();
           requestAnimationFrame(tick);
         };
