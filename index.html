@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head>
 <meta charset="utf-8">
-<meta name="rewind-build" content="2026-12-01.2">
+<meta name="rewind-build" content="2026-12-01.3">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -889,7 +889,7 @@ function openClip(c, local) {
   const ed = $('#edit');
   ed.onclick = async () => {
     if (ed.disabled) return; ed.disabled = true;
-    try { const blob = await getBlob(ed); v.pause(); openEditor(c, blob); }
+    try { const blob = await getBlob(ed); v.pause(); openEditor(c, blob, local); }
     catch (e) { toast(String(e.message || e)); }
     progBtn(ed, 0); ed.disabled = false;
   };
@@ -910,7 +910,7 @@ function openClip(c, local) {
 
 // ---------- Einfacher Editor (Schneiden, Tempo, Ton, Export) ----------
 const renderList = () => render();
-function openEditor(c, blob) {
+function openEditor(c, blob, local) {
   const E = $('#editor');
   const url = URL.createObjectURL(blob);
   let D = c.duration || 1, a = 0, b = D, speed = 1, mute = false, busy = false;
@@ -1047,14 +1047,48 @@ function openEditor(c, blob) {
   };
   const metaFor = out => ({ ...c, id: c.id + '-e' + Date.now().toString(36), title: (c.title || 'Clip') + ' · Edit', duration: (b - a) / speed, created: Date.now(), videoBytes: out.size,
     events: (c.events || []).filter(e => e.at >= a && e.at <= b).map(e => ({ ...e, at: (e.at - a) / speed })), parts: 0, frag: false });
-  // Speichern = direkt in der App sichern (Tab „Gesichert“)
+  // Speichern = den Clip selbst ersetzen (gekürzte Version statt der langen) – in der Cloud UND in „Gesichert“
+  const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  async function restPut(path, u8) {
+    const tok = await FB.user.getIdToken();
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${CONFIG.firebase.projectId}/databases/(default)/documents/${path}`, {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { data: { bytesValue: toB64(u8) } } }) });
+    if (!r.ok) throw new Error('Hochladen fehlgeschlagen (' + r.status + ')');
+  }
   $('#edsave').onclick = async () => {
     if (busy) return; busy = true; v.pause(); busyUi();
     try {
-      const r = await render(), meta = metaFor(r.out);
-      await idb.put({ id: meta.id, meta, blob: r.out, thumb: r.thumb, savedAt: Date.now() }); await loadSaved(); renderList();
-      busy = false; $('#edb').classList.remove('on'); toast('Gespeichert – im Tab „Gesichert“');
-      close();
+      const r = await render(), out = r.out;
+      const nd = (b - a) / speed;
+      const events = (c.events || []).filter(e => e.at >= a && e.at <= b).map(e => ({ ...e, at: (e.at - a) / speed }));
+      // 1) Cloud-Clip ersetzen
+      if (!local && FB && c.parts) {
+        const u8 = new Uint8Array(await out.arrayBuffer()), P = 900 * 1024, n = Math.max(1, Math.ceil(u8.length / P));
+        const base = `users/${FB.uid}/clips/${c.id}`;
+        let done = 0, next = 0;
+        const t = $('#ext'); if (t) t.textContent = 'Wird hochgeladen … 0 %';
+        const worker = async () => { while (next < n) { const i = next++; await restPut(`${base}/parts/${pad(i)}`, u8.subarray(i * P, (i + 1) * P)); done++; const e1 = $('#exp'), e2 = $('#ext'); if (e1) e1.style.width = (done / n * 100) + '%'; if (e2) e2.textContent = `Wird hochgeladen … ${Math.round(done / n * 100)} %`; } };
+        await Promise.all([worker(), worker(), worker()]);
+        let thumbBytes = 0;
+        if (r.thumb) { const tu = new Uint8Array(await r.thumb.arrayBuffer()); thumbBytes = tu.length; await restPut(`users/${FB.uid}/thumbs/${c.id}`, tu); }
+        const F = FB.F;
+        const old = c.parts || 0;
+        if (old > n) { const bt = F.writeBatch(FB.db); for (let i = n; i < old; i++) bt.delete(F.doc(FB.db, 'users', FB.uid, 'clips', c.id, 'parts', pad(i))); await bt.commit(); }
+        const newBytes = u8.length + thumbBytes;
+        await F.updateDoc(F.doc(FB.db, 'users', FB.uid, 'clips', c.id), { parts: n, videoBytes: u8.length, bytes: newBytes, duration: nd, events, frag: false, codec: F.deleteField(), hasThumb: !!r.thumb, edited: Date.now() });
+        try { await F.updateDoc(F.doc(FB.db, 'users', FB.uid, 'meta', 'cloud'), { usedBytes: F.increment(newBytes - (c.bytes || 0)) }); } catch {}
+        Object.assign(c, { parts: n, videoBytes: u8.length, bytes: newBytes, duration: nd, events, frag: false });
+        delete c.codec;
+        jobs.delete(c.id); thumbCache.delete(c.id);
+      }
+      blobCache.set(c.id, out);
+      // 2) Gesicherte Version ersetzen (gleicher Eintrag, kein neuer)
+      const sv = saved.find(x => x.id === c.id);
+      if (sv) await idb.put({ id: sv.id, meta: { ...sv.meta, duration: nd, events, videoBytes: out.size }, blob: out, thumb: r.thumb || sv.thumb, savedAt: sv.savedAt || Date.now() });
+      await loadSaved(); renderList();
+      busy = false; $('#edb').classList.remove('on');
+      close(); $('#sheet').classList.remove('on');
+      toast(local || !c.parts ? 'Clip gespeichert' : 'Clip gespeichert – auf dem PC bleibt das Original');
     } catch (e) { toast('Fehlgeschlagen: ' + (e.message || e)); $('#edb').classList.remove('on'); busy = false; }
   };
   // Exportieren = erstellen, dann In Fotos / In App sichern
