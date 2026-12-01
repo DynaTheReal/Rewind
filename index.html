@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head>
 <meta charset="utf-8">
-<meta name="rewind-build" content="2026-12-01.1">
+<meta name="rewind-build" content="2026-12-01.2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -240,7 +240,8 @@ video { width: 100%; max-height: 52vh; display: block; background: #000; }
 .editor.on { opacity: 1; transform: none; pointer-events: auto; }
 .ed-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
 .ed-top b { flex: 1; font-size: 17px; }
-.ed-top .btn { height: 42px; border-radius: 21px; padding: 0 18px; }
+.ed-top .btn { height: 42px; border-radius: 21px; padding: 0 16px; }
+@media (max-width: 480px) { .ed-top b { display: none; } .ed-top { justify-content: space-between; } .ed-top .btn { padding: 0 13px; font-size: 14px; } }
 .ed-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.06), transparent 70%); }
 .ed-stage video { position: absolute; left: 16px; right: 16px; top: 8px; bottom: 8px; width: calc(100% - 32px); height: calc(100% - 16px); object-fit: contain; border-radius: 14px; box-shadow: 0 0 60px rgba(255,255,255,.06); }
 .ed-play { position: absolute; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 1px solid var(--line2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: opacity .2s, transform .2s; }
@@ -908,12 +909,13 @@ function openClip(c, local) {
 
 
 // ---------- Einfacher Editor (Schneiden, Tempo, Ton, Export) ----------
+const renderList = () => render();
 function openEditor(c, blob) {
   const E = $('#editor');
   const url = URL.createObjectURL(blob);
   let D = c.duration || 1, a = 0, b = D, speed = 1, mute = false, busy = false;
   E.innerHTML = `
-    <div class="ed-top"><button class="xb" id="edx">${I('close')}</button><b>Bearbeiten</b><button class="btn primary" id="edgo">${I('check')}Exportieren</button></div>
+    <div class="ed-top"><button class="xb" id="edx">${I('close')}</button><b>Bearbeiten</b><button class="btn" id="edsave">${I('save')}Speichern</button><button class="btn primary" id="edgo">${I('photos')}Exportieren</button></div>
     <div class="ed-stage"><video id="ev" src="${url}" playsinline webkit-playsinline preload="auto"></video><button class="ed-play" id="edpp">${I('play')}</button>
       <div class="ed-busy" id="edb"></div></div>
     <div class="ed-panel">
@@ -982,56 +984,90 @@ function openEditor(c, blob) {
   $('#edx').onclick = close;
 
   // Export: Bild + Ton in Echtzeit neu aufnehmen (läuft komplett auf dem Handy)
-  $('#edgo').onclick = async () => {
-    if (busy) return;
+  // Export: Bild wird stumm abgespielt und neu aufgenommen, Ton kommt direkt aus der Datei
+  // (nichts wird hörbar abgespielt → Spotify & Co. laufen weiter)
+  async function render() {
     const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
     const mime = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t));
-    if (!mime) return toast('Export geht auf diesem Gerät nicht');
-    busy = true; v.pause();
-    const bz = $('#edb'); bz.classList.add('on');
-    bz.innerHTML = `<div class="vload" style="position:static;background:none"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="core"></b><img class="lg" src="${LOGO}"></div><b id="ext" class="lt">Wird exportiert … 0 %</b><div class="pbar"><i id="exp"></i></div><small class="ls">App bitte offen lassen</small></div>`;
-    // Video + Audio im Klick-Moment freischalten (iPhone erlaubt Ton sonst nicht)
-    const xv = document.createElement('video'); xv.src = url; xv.playsInline = true; xv.muted = mute; xv.preload = 'auto';
+    if (!mime) throw new Error('Export geht auf diesem Gerät nicht');
+    const xv = document.createElement('video'); xv.src = url; xv.playsInline = true; xv.muted = true; xv.defaultMuted = true; xv.setAttribute('muted', ''); xv.preload = 'auto';
     xv.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px'; document.body.appendChild(xv);
-    let actx = null; try { if (!mute) actx = new AudioContext(); } catch {}
-    try { await xv.play(); xv.pause(); } catch {}
+    let actx = null, src = null, prevSession = null;
     try {
       if (xv.readyState < 1) await new Promise(r => xv.addEventListener('loadedmetadata', r, { once: true }));
       const W = xv.videoWidth || 960, H = xv.videoHeight || 540;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
       const stream = cv.captureStream(30);
-      if (actx) { const src = actx.createMediaElementSource(xv), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+      if (!mute) {
+        try {
+          // „ambient“ = mischt sich mit anderer Musik statt sie zu stoppen
+          if (navigator.audioSession) { prevSession = navigator.audioSession.type; navigator.audioSession.type = 'ambient'; }
+          actx = new AudioContext();
+          const buf = await actx.decodeAudioData(await blob.arrayBuffer());
+          src = actx.createBufferSource(); src.buffer = buf; src.playbackRate.value = speed;
+          const dst = actx.createMediaStreamDestination(); src.connect(dst); // NICHT an die Lautsprecher
+          dst.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          if (actx.state === 'suspended') await actx.resume();
+        } catch { src = null; } // Clip ohne Ton
+      }
       await new Promise(r => { xv.addEventListener('seeked', r, { once: true }); xv.currentTime = a; });
       g.drawImage(xv, 0, 0, W, H);
       const chunks = [], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
       rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const stopped = new Promise(r => rec.onstop = r);
-      xv.playbackRate = speed; try { xv.preservesPitch = true; xv.webkitPreservesPitch = true; } catch {}
-      rec.start(500); await xv.play();
+      xv.playbackRate = speed;
+      rec.start(500);
+      await xv.play();
+      if (src) src.start(0, a, (b - a));
       await new Promise(res => {
         const tick = () => {
           g.drawImage(xv, 0, 0, W, H);
           const p = Math.max(0, Math.min(1, (xv.currentTime - a) / (b - a)));
-          const e1 = $('#exp'), e2 = $('#ext'); if (e1) { e1.style.width = (p * 100) + '%'; e1.parentNode.classList.toggle('go', p > 0); } if (e2) e2.textContent = `Wird exportiert … ${Math.round(p * 100)} %`;
+          const e1 = $('#exp'), e2 = $('#ext'); if (e1) { e1.style.width = (p * 100) + '%'; e1.parentNode.classList.toggle('go', p > 0); } if (e2) e2.textContent = `Wird erstellt … ${Math.round(p * 100)} %`;
           if (xv.currentTime >= b || xv.ended) return res();
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       });
-      xv.pause(); rec.stop(); await stopped;
+      xv.pause(); try { src && src.stop(); } catch {}
+      rec.stop(); await stopped;
       const out = new Blob(chunks, { type: mime.split(';')[0] });
       const ext = out.type.includes('mp4') ? 'mp4' : 'webm';
       const thumb = await new Promise(r => { const t = document.createElement('canvas'); t.width = 480; t.height = Math.round(480 * H / W); t.getContext('2d').drawImage(xv, 0, 0, t.width, t.height); t.toBlob(r, 'image/jpeg', .8); });
-      finish(out, ext, thumb);
-    } catch (e) { toast('Export fehlgeschlagen: ' + (e.message || e)); bz.classList.remove('on'); busy = false; }
-    finally { try { actx && actx.close(); } catch {} xv.remove(); }
+      return { out, ext, thumb };
+    } finally {
+      try { actx && actx.close(); } catch {}
+      try { if (navigator.audioSession && prevSession !== null) navigator.audioSession.type = prevSession; } catch {}
+      xv.remove();
+    }
+  }
+  const busyUi = () => {
+    const bz = $('#edb'); bz.classList.add('on');
+    bz.innerHTML = `<div class="vload" style="position:static;background:none"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i><b class="core"></b><img class="lg" src="${LOGO}"></div><b id="ext" class="lt">Wird erstellt … 0 %</b><div class="pbar"><i id="exp"></i></div><small class="ls">App bitte offen lassen</small></div>`;
+  };
+  const metaFor = out => ({ ...c, id: c.id + '-e' + Date.now().toString(36), title: (c.title || 'Clip') + ' · Edit', duration: (b - a) / speed, created: Date.now(), videoBytes: out.size,
+    events: (c.events || []).filter(e => e.at >= a && e.at <= b).map(e => ({ ...e, at: (e.at - a) / speed })), parts: 0, frag: false });
+  // Speichern = direkt in der App sichern (Tab „Gesichert“)
+  $('#edsave').onclick = async () => {
+    if (busy) return; busy = true; v.pause(); busyUi();
+    try {
+      const r = await render(), meta = metaFor(r.out);
+      await idb.put({ id: meta.id, meta, blob: r.out, thumb: r.thumb, savedAt: Date.now() }); await loadSaved(); renderList();
+      busy = false; $('#edb').classList.remove('on'); toast('Gespeichert – im Tab „Gesichert“');
+      close();
+    } catch (e) { toast('Fehlgeschlagen: ' + (e.message || e)); $('#edb').classList.remove('on'); busy = false; }
+  };
+  // Exportieren = erstellen, dann In Fotos / In App sichern
+  $('#edgo').onclick = async () => {
+    if (busy) return; busy = true; v.pause(); busyUi();
+    try { const r = await render(); finish(r.out, r.ext, r.thumb); }
+    catch (e) { toast('Export fehlgeschlagen: ' + (e.message || e)); $('#edb').classList.remove('on'); busy = false; }
   };
   function finish(out, ext, thumb) {
     busy = false;
     const bz = $('#edb');
     const nd = (b - a) / speed;
-    const meta = { ...c, id: c.id + '-e' + Date.now().toString(36), title: (c.title || 'Clip') + ' · Edit', duration: nd, created: Date.now(), videoBytes: out.size,
-      events: (c.events || []).filter(e => e.at >= a && e.at <= b).map(e => ({ ...e, at: (e.at - a) / speed })), parts: 0, frag: false };
+    const meta = metaFor(out);
     bz.innerHTML = `<div><div class="ring2" style="display:grid;place-items:center"><div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#000;box-shadow:0 0 40px rgba(255,255,255,.5)">${I('check')}</div></div>
       <b>Fertig!</b><small>${fmtT(nd)} · ${fmtMB(out.size)}</small>
       <div class="acts"><button class="btn" id="exsave">${I('save')}In App sichern</button><button class="btn primary" id="exph">${I('photos')}In Fotos</button><button class="btn wide" id="exback">Weiter bearbeiten</button></div></div>`;
@@ -1042,7 +1078,7 @@ function openEditor(c, blob) {
       catch (e) { if (e.name !== 'AbortError') toast(String(e.message || e)); }
     };
     $('#exsave').onclick = async () => {
-      try { await idb.put({ id: meta.id, meta, blob: out, thumb, savedAt: Date.now() }); await loadSaved(); render(); toast('Im Tab „Gesichert“ gespeichert'); $('#exsave').innerHTML = I('saved') + 'Gesichert'; }
+      try { await idb.put({ id: meta.id, meta, blob: out, thumb, savedAt: Date.now() }); await loadSaved(); renderList(); toast('Im Tab „Gesichert“ gespeichert'); $('#exsave').innerHTML = I('saved') + 'Gesichert'; }
       catch (e) { toast(String(e.message || e)); }
     };
   }
