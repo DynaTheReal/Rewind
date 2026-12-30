@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de" data-night="glass" data-tint="blau"><head>
 <meta charset="utf-8">
-<meta name="rewind-build" content="2026-12-30.1">
+<meta name="rewind-build" content="2026-12-30.2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#050608">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -818,16 +818,43 @@ function badges(c) {
   return out.join('');
 }
 
+// Liste ohne Flackern: Karten bleiben stehen, nur Geändertes wird ausgetauscht
+function morph(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.isEqualNode(b)) return;
+  for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+  for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => { if (A[i]) morph(A[i], n); else a.append(n); });
+  A.slice(B.length).forEach(n => n.remove());
+}
+let drawn = '';
+function paint(sc, key, html) {
+  const same = drawn === key && sc.querySelector('.list'); drawn = key;
+  if (!same) { sc.innerHTML = html; return; }
+  const t = document.createElement('div'); t.innerHTML = html; const a = sc.querySelector('.list'), b = t.querySelector('.list');
+  if (!b) { sc.innerHTML = html; return; }
+  morph(sc.querySelector('.h2'), t.querySelector('.h2'));
+  const id = e => e.dataset.id || e.dataset.saved, old = new Map([...a.children].map(e => [id(e), e]));
+  let at = a.firstElementChild;
+  [...b.children].forEach(n => {
+    const e = old.get(id(n)); let el = n;
+    if (e) { old.delete(id(n)); el = e; n.style.cssText = e.style.cssText; const x = e.querySelector('.th'), y = n.querySelector('.th'); if (x && y && /url\(["']?["']?\)/.test(y.getAttribute('style') || '')) y.setAttribute('style', x.getAttribute('style')); morph(e, n); }
+    if (el === at) at = at.nextElementSibling; else a.insertBefore(el, at);
+  });
+  old.forEach(e => e.remove());
+}
 function render() {
   document.querySelectorAll('[data-n="clips"]').forEach(e => e.textContent = clips.length);
   document.querySelectorAll('[data-n="saved"]').forEach(e => e.textContent = saved.length);
   document.querySelectorAll('button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  if (tab === 'settings') return renderSettings();
+  if (tab === 'settings') { drawn = ''; return renderSettings(); }
   const sc = $('#scroll');
   const savedIds = new Set(saved.map(s => s.id));
   if (tab === 'clips') {
     const soon = soonDeleted();
-    sc.innerHTML = `<div class="h2"><b>Clips</b><span>${clips.length} in der Cloud</span></div>` + (clips.length ? '<div class="list">' + clips.map((c, i) => `
+    paint(sc, 'clips', `<div class="h2"><b>Clips</b><span>${clips.length} in der Cloud</span></div>` + (clips.length ? '<div class="list">' + clips.map((c, i) => `
       <div class="card" data-id="${esc(c.id)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
         <div class="th" data-th="${esc(c.id)}" style="background-image:url('${esc(c.thumbUrl || '')}')">
           <div class="badges">${badges(c)}</div>
@@ -837,20 +864,21 @@ function render() {
         </div>
         <div class="meta"><b>${esc(c.title)}</b><span>${fmtDate(c.created)} · ${fmtMB(c.videoBytes || c.bytes || 0)}</span>${c.game ? `<span class="g">${esc(c.game)}</span>` : ''}</div>
         ${soon.has(c.id) && !savedIds.has(c.id) ? `<div class="warn">${I('clock')}Wird bald aus der Cloud gelöscht – jetzt sichern</div>` : ''}
-      </div>`).join('') + '</div>' : `<div class="empty"><div class="ic">${I('rewind')}</div><h3>Noch keine Clips</h3>Drück am PC <b>F8</b> – der Clip erscheint hier automatisch.</div>`);
+      </div>`).join('') + '</div>' : `<div class="empty"><div class="ic">${I('rewind')}</div><h3>Noch keine Clips</h3>Drück am PC <b>F8</b> – der Clip erscheint hier automatisch.</div>`));
   } else {
-    sc.innerHTML = `<div class="h2"><b>Gesichert</b><span>auf diesem Gerät · offline</span></div>` + (saved.length ? '<div class="list">' + saved.map((s, i) => `
+    paint(sc, 'saved', `<div class="h2"><b>Gesichert</b><span>auf diesem Gerät · offline</span></div>` + (saved.length ? '<div class="list">' + saved.map((s, i) => `
       <div class="card" data-saved="${esc(s.id)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
         <div class="th" style="background-image:url('${s.thumbUrl ? esc(s.thumbUrl) : ''}')">
           <div class="badges">${badges(s.meta)}</div><div class="tr"><span class="bd">${I('saved')}</span></div>
           <div class="pl">${I('play')}</div><div class="game">${esc(s.meta.game || '')}</div><div class="dur">${fmtT(s.meta.duration)}</div>
         </div>
         <div class="meta"><b>${esc(s.meta.title)}</b><span>${fmtDate(s.meta.created)} · ${fmtMB(s.blob.size)}</span>${s.meta.game ? `<span class="g">${esc(s.meta.game)}</span>` : ''}</div>
-      </div>`).join('') + '</div>' : `<div class="empty"><div class="ic">${I('save')}</div><h3>Nichts gesichert</h3>Öffne einen Clip und tippe auf <b>Sichern</b>. Er bleibt dann hier, auch wenn er aus der Cloud gelöscht wird.</div>`);
+      </div>`).join('') + '</div>' : `<div class="empty"><div class="ic">${I('save')}</div><h3>Nichts gesichert</h3>Öffne einen Clip und tippe auf <b>Sichern</b>. Er bleibt dann hier, auch wenn er aus der Cloud gelöscht wird.</div>`));
   }
   loadThumbs(sc);
   sc.querySelectorAll('[data-id]').forEach(el => {
     el.onclick = () => openClip(clips.find(c => c.id === el.dataset.id), null);
+    if (el._pd) return; el._pd = 1;
     // schon beim Antippen mit dem Laden anfangen
     el.addEventListener('pointerdown', () => { const c = clips.find(x => x.id === el.dataset.id); if (c && c.parts && !blobCache.has(c.id)) { const j = partJob(c), rel = hold(j); setTimeout(rel, 1500); } }, { passive: true });
   });
