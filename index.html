@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de" data-night="glass" data-tint="blau"><head>
 <meta charset="utf-8">
-<meta name="rewind-build" content="2026-12-30.2">
+<meta name="rewind-build" content="2026-12-30.3">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#050608">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1452,6 +1452,7 @@ if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).c
     $('#spTxt').textContent = 'Clips werden geladen …';
     showApp();
     unsub.push(F.onSnapshot(F.query(F.collection(db, 'users', u.uid, 'clips'), F.orderBy('created', 'desc')), snap => {
+      if (snap.metadata.fromCache && snap.empty && clips.length) return; // kurz kein Internet: Liste stehen lassen
       const before = new Set(clips.map(c => c.id));
       clips = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const fresh = clips.filter(c => !before.has(c.id));
